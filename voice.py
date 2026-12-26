@@ -20,20 +20,24 @@ def transcribe(wav):
 
 
 def speak(answer):
-    """Return WAV audio, or None if the speech drifted from the approved text."""
-    text = answer.split("Sources:")[0].strip()
-    result = OpenAI().chat.completions.create(
-        model="gpt-audio-1.5",
-        modalities=["text", "audio"],
-        audio={"voice": "alloy", "format": "wav"},
-        messages=[
-            {"role": "system", "content": READ_ALOUD},
-            {"role": "user", "content": text},
-        ],
-    )
-    audio = result.choices[0].message.audio
-    similarity = SequenceMatcher(None, text.lower(), audio.transcript.lower()).ratio()
-    return base64.b64decode(audio.data) if similarity > 0.8 else None
+    """Return WAV audio, or None if the speech kept drifting from the approved text."""
+    text = answer.split("Sources:")[0].replace("*", "").strip()
+    for _ in range(3):
+        result = OpenAI().chat.completions.create(
+            model="gpt-audio-1.5",
+            modalities=["text", "audio"],
+            audio={"voice": "alloy", "format": "wav"},
+            messages=[
+                {"role": "system", "content": READ_ALOUD},
+                {"role": "user", "content": f"Read this aloud, word for word:\n\n{text}"},
+            ],
+        )
+        audio = result.choices[0].message.audio
+        similarity = SequenceMatcher(None, text.lower(), audio.transcript.lower()).ratio()
+        if similarity > 0.8:
+            return base64.b64decode(audio.data)
+        print(f"[voice] wanted: {text}\n[voice] heard:  {audio.transcript}")
+    return None
 
 
 if __name__ == "__main__":
