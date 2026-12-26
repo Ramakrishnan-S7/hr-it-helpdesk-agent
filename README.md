@@ -2,12 +2,7 @@
 
 Answers HR and IT policy questions with sources, looks up employee records, and takes typed or spoken questions.
 
-```
-question (typed or spoken) -> input guard -> LangChain agent -> PII redaction -> answer (text or speech)
-                                              |          |
-                                        Chroma (RAG)   MCP server -> Postgres
-```
-
+![Architecture of the HR/IT helpdesk agent](docs/architecture.png)
 ## Setup
 
 Needs Python 3.11+ and Docker or Podman.
@@ -30,6 +25,7 @@ Demo logins: `E100` / `meera-demo` (HR), `E101` / `arjun-demo`, `E102` / `priya-
 - **Access:** employees see their own records and HR sees everyone's. The app passes the logged-in ID to the server, so a prompt can't change it.
 - **Guardrails:** a separate model call blocks prompt injection and off-topic questions. Emails, phone numbers and card numbers are redacted from answers.
 - **Voice:** speech is transcribed and goes through the same function as typed questions. If the spoken reply drifts from the approved text, it isn't played.
+- **Tickets:** `create_ticket` is a mock that writes to a local file, always under the logged-in employee's ID.
 
 ## Test results
 
